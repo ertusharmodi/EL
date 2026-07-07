@@ -1,4 +1,4 @@
-import logger
+import utils.logger as logger
 import re
 import dateparser
 from typing import Tuple, Optional

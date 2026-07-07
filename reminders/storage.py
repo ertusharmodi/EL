@@ -1,5 +1,5 @@
 import json
-import logger
+import utils.logger as logger
 import os
 import uuid
 import threading

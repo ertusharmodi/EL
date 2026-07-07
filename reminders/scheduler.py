@@ -1,12 +1,14 @@
+import audio.playback
+import audio.playback
 import threading
 import time
 from datetime import datetime
 import dateutil.parser
 from reminders import storage
-import tts
-import audio
-import logger
-import memory
+import tts.elevenlabs_engine as tts
+import audio.playback as audio
+import utils.logger as logger
+import memory.profile as memory
 
 COMMON_VERBS = {
     "drink", "call", "push", "go", "eat", "buy", "pay", "send", "write",
@@ -77,7 +79,7 @@ def _poll_loop():
                     text_to_speak = generate_reminder_speech(r['title'])
                     try:
                         wav_out = tts.speak(text_to_speak)
-                        audio.play(wav_out)
+                        audio.playback.play(wav_out)
                     except Exception as e:
                         logger.warning(f"  ⚠️  [Reminders TTS Error]: {e}")
 
