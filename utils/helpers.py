@@ -1,4 +1,10 @@
-from typing import Tuple
+import re
+from typing import Tuple, List, Dict
+
+import utils.logger as logger
+
+
+# ── Sanity check ──────────────────────────────────────────────────────────────
 
 def check_sanity(transcript: str, duration_sec: float, confidence: float) -> Tuple[bool, str]:
     """
@@ -8,10 +14,10 @@ def check_sanity(transcript: str, duration_sec: float, confidence: float) -> Tup
     clean_text = transcript.strip().lower()
     if not clean_text:
         return False, ""
-        
+
     words = clean_text.split()
     word_count = len(words)
-    
+
     # 1. Unlikely phrases (Whisper specific hallucinations)
     hallucinations = [
         "i'm also a bird",
@@ -22,25 +28,26 @@ def check_sanity(transcript: str, duration_sec: float, confidence: float) -> Tup
     for phrase in hallucinations:
         if phrase in clean_text:
             return True, f"Contains known hallucination phrase: '{phrase}'"
-            
+
     # 2. Many words compared to audio duration
     if duration_sec > 0:
         words_per_sec = word_count / duration_sec
         # Average conversational speech is ~2.5 words/sec. >5 is extremely fast.
         if words_per_sec > 5.0 and word_count > 4:
             return True, f"Unnatural speech rate ({words_per_sec:.1f} words/sec)"
-            
+
         # Very short recording (< 2 seconds) but transcript contains a full sentence.
         if duration_sec < 2.0 and word_count >= 8:
             return True, f"Too many words ({word_count}) for short duration ({duration_sec:.1f}s)"
-            
+
     # 3. Confidence gate: < 0.75 and transcript length > 4 words
     if confidence < 0.75 and word_count > 4:
         return True, f"Low confidence ({confidence:.2f}) for {word_count} words"
-        
+
     return False, ""
-import utils.logger as logger
-import re
+
+
+# ── STT Corrections ───────────────────────────────────────────────────────────
 
 CORRECTIONS = {
     "bird": "good",
@@ -55,32 +62,33 @@ CORRECTIONS = {
     "react nativee": "react native"
 }
 
+
 def correct_transcript(text: str) -> str:
     """
     Applies common STT corrections using word boundaries and case-insensitive matching.
     """
     original_text = text
     corrected_text = text
-    
+
     for mistake, fix in CORRECTIONS.items():
         # Use regex to match whole words/phrases case-insensitively
         # e.g., \bby\b will match "by" but not "abyssal"
         pattern = r'\b' + re.escape(mistake) + r'\b'
-        
+
         # Count how many times the mistake occurs to log it
         matches = re.findall(pattern, corrected_text, flags=re.IGNORECASE)
         if matches:
             corrected_text = re.sub(pattern, fix, corrected_text, flags=re.IGNORECASE)
-            
+
     if original_text.lower() != corrected_text.lower() and original_text != corrected_text:
         logger.debug(f"  🛠  STT Correction:")
         logger.debug(f"      Before: {original_text}")
         logger.debug(f"      After : {corrected_text}")
-        
+
     return corrected_text
-import utils.logger as logger
-import re
-from typing import List, Dict
+
+
+# ── Context Resolution ────────────────────────────────────────────────────────
 
 def resolve_context(user_text: str, history: List[Dict[str, str]]) -> str:
     """
@@ -103,7 +111,7 @@ def resolve_context(user_text: str, history: List[Dict[str, str]]) -> str:
             if msg.get("role") == "user":
                 last_user_query = msg.get("content")
                 break
-        
+
         if last_user_query:
             resolved_text = last_user_query
 

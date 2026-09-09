@@ -1,5 +1,3 @@
-import audio.playback
-import audio.vad
 # main.py — Eleven Phase 1: local voice AI conversation loop.
 # Run: python main.py
 
@@ -35,6 +33,8 @@ def _handle_sigterm(signum, frame):
 
 signal.signal(signal.SIGTERM, _handle_sigterm)
 import audio
+import audio.playback
+import audio.vad
 import stt.whisper_engine as stt
 import llm.chat as llm
 import tts.elevenlabs_engine as tts

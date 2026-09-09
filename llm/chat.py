@@ -23,7 +23,7 @@ import memory.manager as memory_manager
 
 # ── System prompt ─────────────────────────────────────────────────────────────────
 _PERSONALITY_FILE = os.path.join(
-    os.path.dirname(os.path.abspath(__file__)),
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
     "personality.txt",
 )
 
